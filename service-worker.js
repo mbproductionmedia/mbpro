@@ -1,7 +1,7 @@
 // MB Production service worker
 // Network-first for the app shell so updates appear as soon as they're deployed.
 // Bump CACHE_NAME whenever you want to force every device to drop its old cache.
-const CACHE_NAME = 'mbpro-v6';
+const CACHE_NAME = 'mbpro-v7';
 const ASSETS = [
   '/mbpro/',
   '/mbpro/index.html',

@@ -18,14 +18,14 @@ A single-file PWA business dashboard used daily on iPhone (home-screen app) and 
 - Live URL: https://mbproductionmedia.github.io/mbpro/
 - Hosting: GitHub Pages, repo `mbpro` under the GitHub account `mbproductionmedia`. Mo uploads files through the GitHub web UI (no git CLI so far).
 - Database: Supabase project `mbproduction` (ref `ugrwamfzmoxbcgqsqugb`, free plan).
-- Current version: **v11.1** (marker shown in the header next to the sync status).
+- Current version: **v11.2** (marker shown in the header next to the sync status).
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `index.html` | The whole app (HTML + CSS + JS, ~184 KB). Source copy is named `mb-production.html` in the chat outputs; it is deployed as `index.html`. |
-| `service-worker.js` | Network-first for pages, cache-first for static assets, ignores cross-origin requests (Supabase and CDN calls are never cached). `CACHE_NAME` is `mbpro-v6`. |
+| `service-worker.js` | Network-first for pages, cache-first for static assets, ignores cross-origin requests (Supabase and CDN calls are never cached). `CACHE_NAME` is `mbpro-v7`. |
 | `manifest.json` | PWA manifest. |
 | `icon-192.png`, `icon-512.png` | App icons (icon-512 is also the in-app header logo and login logo). |
 | `logo-invoice.png`, `signature.png` | Used on the printed/PDF invoice. |
@@ -118,3 +118,8 @@ A single-file PWA business dashboard used daily on iPhone (home-screen app) and 
 - New tab (and the Ledger edit window): Service list is Photography / Video / Video Editing / Social Media Service. Sub-service list is built from the Gear packages (`fixedPackages`), matched to a service by keywords in the package name (`SERVICE_KEYWORDS`); packages that match no keyword appear under every service; "Custom quote" is always offered. Lists refresh when packages are added, renamed or deleted.
 - Choosing a package as sub-service opens Gear in Fixed Package mode with that package selected. Old projects keep their saved sub-service (e.g. "Portraits") and it still shows when editing.
 - `SERVICE_MAP` is no longer used for these dropdowns.
+
+## v11.2 (Dec 2026)
+- Calendar tab: "Retainer shoots" card under the calendar. Lists each retainer client (projects whose package is monthly/recurring or has "retainer" in the name) with "x of 2 planned" for the selected month, plus shoots done early for next month. Form: client, shoot date, "Counts for" (this month / next month, shooting early), optional label.
+- Stored as normal `project_days` rows on the client's latest retainer project, note format `Retainer shoot N for YYYY-MM · label` (parsed by `parseRetainerNote`, shown via `dayLabel`). No SQL needed. `RETAINER_SHOOTS = 2`.
+- Retainer shoots show in amber on the grid ("Shoot 1 · Client", or "Shoot 1 for Jan · Client" when early) and in .ics exports.
