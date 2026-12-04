@@ -33,6 +33,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
   --purple:#9d8fe8;--purple-bg:#1e1a33;--purple-border:#3d3360;
   --radius:10px;--radius-lg:14px
 }
+
+.auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px}
+.auth-overlay.show{display:flex}
+.auth-box{width:100%;max-width:340px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:26px 22px;text-align:center}
+.auth-box img{width:56px;height:56px;border-radius:12px;margin-bottom:10px}
+.auth-box h2{font-size:15px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:16px;color:#fff}
+.auth-box input{width:100%;margin-bottom:10px;padding:11px 12px;font-size:16px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text)}
+.auth-box button{width:100%;padding:12px;font-size:15px;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:var(--radius);cursor:pointer}
+.auth-box button:disabled{opacity:.6}
+.auth-err{color:var(--red);font-size:13px;min-height:18px;margin-bottom:8px}
+.logout-btn{background:none;border:0;color:var(--text3);font-size:11px;cursor:pointer;text-decoration:underline;padding:0 0 0 6px}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px 60px}
 .app-header{padding:1.25rem 0 1rem;border-bottom:1px solid var(--border);margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .logo-wrap{display:flex;align-items:center;gap:12px}
@@ -329,6 +340,12 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
 </style>
 </head>
 <body>
+<div class="auth-overlay" id="auth-overlay"><form class="auth-box" id="auth-form" onsubmit="return doLogin(event)">
+<img src="icon-512.png" alt=""><h2>MB Production</h2>
+<input type="email" id="auth-email" placeholder="Email" autocomplete="username" required>
+<input type="password" id="auth-pass" placeholder="Password" autocomplete="current-password" required>
+<div class="auth-err" id="auth-err"></div>
+<button type="submit" id="auth-btn">Sign in</button></form></div>
 <div class="wrap">
 
 <div class="app-header">
@@ -341,7 +358,7 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
   </div>
   <div class="header-right">
     <div class="app-date" id="hdr-date"></div>
-    <div class="sync-status"><span class="sync-dot loading" id="sync-dot"></span><span id="sync-label">Connecting...</span><span style="color:var(--text3);opacity:.7">&middot; v9</span></div>
+    <div class="sync-status"><span class="sync-dot loading" id="sync-dot"></span><span id="sync-label">Connecting...</span><span style="color:var(--text3);opacity:.7">&middot; v10</span><button class="logout-btn" onclick="doLogout()">Log out</button></div>
   </div>
 </div>
 
@@ -786,12 +803,63 @@ function syncStatus(s){
   else{d.className='sync-dot loading';l.textContent='Syncing...';}
 }
 
-function sb(method,table,body,query){
+/* ── AUTH ── */
+var SESS_KEY='mbpro_session',session=null,refreshing=null;
+function loadSession(){try{var s=localStorage.getItem(SESS_KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
+function saveSession(s){session=s;try{if(s)localStorage.setItem(SESS_KEY,JSON.stringify(s));else localStorage.removeItem(SESS_KEY);}catch(e){}}
+function authCall(grant,body){
+  return fetch(SUPA_URL+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{'apikey':SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(function(r){return r.json().then(function(j){
+    if(!r.ok){var e=new Error(j.error_description||j.msg||j.message||'Sign-in failed');e.status=r.status;throw e;}
+    return j;});});
+}
+function storeTokens(j){saveSession({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600)});}
+function refreshSession(){
+  if(!session||!session.refresh_token)return Promise.reject(new Error('No session'));
+  if(refreshing)return refreshing;
+  refreshing=authCall('refresh_token',{refresh_token:session.refresh_token}).then(function(j){storeTokens(j);refreshing=null;},function(e){
+    refreshing=null;
+    if(e.status===400||e.status===401||e.status===403)forceLogout();
+    throw e;});
+  return refreshing;
+}
+function ensureFresh(){
+  if(!session)return Promise.reject(new Error('Not signed in'));
+  if(session.expires_at-60<Date.now()/1000)return refreshSession();
+  return Promise.resolve();
+}
+function showLogin(msg){
+  clearInterval(autoRefreshInterval);autoRefreshInterval=null;
+  document.getElementById('auth-overlay').classList.add('show');
+  document.getElementById('auth-err').textContent=msg||'';
+  document.getElementById('auth-pass').value='';
+}
+function hideLogin(){document.getElementById('auth-overlay').classList.remove('show');}
+function forceLogout(){saveSession(null);showLogin('Session expired. Please sign in again.');}
+function doLogin(ev){
+  ev.preventDefault();
+  var b=document.getElementById('auth-btn');b.disabled=true;b.textContent='Signing in...';
+  authCall('password',{email:document.getElementById('auth-email').value.trim(),password:document.getElementById('auth-pass').value})
+  .then(function(j){storeTokens(j);hideLogin();return loadAll();}).then(function(){startAutoRefresh();})
+  .catch(function(e){document.getElementById('auth-err').textContent=e.status===429?'Too many attempts, wait a minute.':(e.message||'Sign-in failed');})
+  .then(function(){b.disabled=false;b.textContent='Sign in';});
+  return false;
+}
+function doLogout(){
+  var t=session&&session.access_token;saveSession(null);
+  if(t)fetch(SUPA_URL+'/auth/v1/logout',{method:'POST',headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+t}}).catch(function(){});
+  projects=[];payments=[];clients=[];invoices=[];projectDays=[];
+  showLogin('');
+}
+function sb(method,table,body,query,retried){
   var url=SUPA_URL+'/rest/v1/'+table+(query?'?'+query:'');
-  var h={'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
-  var opts={method:method,headers:h};
-  if(body)opts.body=JSON.stringify(body);
-  return fetch(url,opts).then(function(r){
+  return ensureFresh().then(function(){
+    var h={'apikey':SUPA_KEY,'Authorization':'Bearer '+session.access_token,'Content-Type':'application/json','Prefer':'return=representation'};
+    var opts={method:method,headers:h};
+    if(body)opts.body=JSON.stringify(body);
+    return fetch(url,opts);
+  }).then(function(r){
+    if(r.status===401&&!retried){return refreshSession().then(function(){return sb(method,table,body,query,true);});}
     if(!r.ok)return r.text().then(function(t){throw new Error(t);});
     return r.status===204?null:r.json();
   });
@@ -2947,7 +3015,7 @@ function startAutoRefresh(){
 }
 document.addEventListener('visibilitychange',function(){
   if(document.hidden){clearInterval(autoRefreshInterval);autoRefreshInterval=null;}
-  else{loadAll().then(function(){startAutoRefresh();});}
+  else if(session){loadAll().then(function(){startAutoRefresh();});}
 });
 
 /* ── INIT ── */
@@ -2963,7 +3031,8 @@ var im=curMo();
 document.getElementById('i-date').value=today();
 document.getElementById('n-date').value=today();
 document.getElementById('hdr-date').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-loadAll().then(function(){startAutoRefresh();});
+session=loadSession();
+if(session){loadAll().then(function(){startAutoRefresh();});}else showLogin('');
 </script>
 </body>
 </html>
