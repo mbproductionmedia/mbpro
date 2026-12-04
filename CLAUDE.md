@@ -18,14 +18,14 @@ A single-file PWA business dashboard used daily on iPhone (home-screen app) and 
 - Live URL: https://mbproductionmedia.github.io/mbpro/
 - Hosting: GitHub Pages, repo `mbpro` under the GitHub account `mbproductionmedia`. Mo uploads files through the GitHub web UI (no git CLI so far).
 - Database: Supabase project `mbproduction` (ref `ugrwamfzmoxbcgqsqugb`, free plan).
-- Current version: **v11** (marker shown in the header next to the sync status).
+- Current version: **v11.1** (marker shown in the header next to the sync status).
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `index.html` | The whole app (HTML + CSS + JS, ~184 KB). Source copy is named `mb-production.html` in the chat outputs; it is deployed as `index.html`. |
-| `service-worker.js` | Network-first for pages, cache-first for static assets, ignores cross-origin requests (Supabase and CDN calls are never cached). `CACHE_NAME` is `mbpro-v5`. |
+| `service-worker.js` | Network-first for pages, cache-first for static assets, ignores cross-origin requests (Supabase and CDN calls are never cached). `CACHE_NAME` is `mbpro-v6`. |
 | `manifest.json` | PWA manifest. |
 | `icon-192.png`, `icon-512.png` | App icons (icon-512 is also the in-app header logo and login logo). |
 | `logo-invoice.png`, `signature.png` | Used on the printed/PDF invoice. |
@@ -113,3 +113,8 @@ A single-file PWA business dashboard used daily on iPhone (home-screen app) and 
 - Bahrain VAT: 10%, mandatory registration above BHD 37,500 annual supplies (verified Nov 2026). Not implemented in the app.
 - iOS limits: no `window.print` in standalone PWA, no home-screen widgets, no push without extra setup.
 - Possible future: client-name fallback for old payments without project_id in the year report; password reset flow (the app does not handle Supabase recovery links, so reset by deleting/re-creating the Auth user or via the dashboard).
+
+## v11.1 (Dec 2026)
+- New tab (and the Ledger edit window): Service list is Photography / Video / Video Editing / Social Media Service. Sub-service list is built from the Gear packages (`fixedPackages`), matched to a service by keywords in the package name (`SERVICE_KEYWORDS`); packages that match no keyword appear under every service; "Custom quote" is always offered. Lists refresh when packages are added, renamed or deleted.
+- Choosing a package as sub-service opens Gear in Fixed Package mode with that package selected. Old projects keep their saved sub-service (e.g. "Portraits") and it still shows when editing.
+- `SERVICE_MAP` is no longer used for these dropdowns.

@@ -380,7 +380,7 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
   </div>
   <div class="header-right">
     <div class="app-date" id="hdr-date"></div>
-    <div class="sync-status"><span class="sync-dot loading" id="sync-dot"></span><span id="sync-label">Connecting...</span><span style="color:var(--text3);opacity:.7">&middot; v11</span><button class="logout-btn" onclick="doLogout()">Log out</button></div>
+    <div class="sync-status"><span class="sync-dot loading" id="sync-dot"></span><span id="sync-label">Connecting...</span><span style="color:var(--text3);opacity:.7">&middot; v11.1</span><button class="logout-btn" onclick="doLogout()">Log out</button></div>
   </div>
 </div>
 
@@ -402,7 +402,7 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
       <div><label>Contact</label><input id="n-contact" placeholder="+973 3xxx xxxx or email" type="text"></div>
     </div>
     <div class="form-grid g2">
-      <div><label>Service</label><select id="n-service" onchange="onServiceChange()"><option value="">— select —</option><option value="Video Service">Video Service</option><option value="Video Editing Service">Video Editing Service</option><option value="Photography Service">Photography Service</option></select></div>
+      <div><label>Service</label><select id="n-service" onchange="onServiceChange()"><option value="">— select —</option><option value="Photography Service">Photography Service</option><option value="Video Service">Video Service</option><option value="Video Editing Service">Video Editing Service</option><option value="Social Media Service">Social Media Service</option></select></div>
       <div><label>Sub-service</label><select id="n-subservice"><option value="">— select —</option></select></div>
     </div>
     <div class="form-grid g1"><div><label>Date requested</label><input id="n-date" type="date"></div></div>
@@ -723,7 +723,7 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
         <div><label>Contact</label><input id="e-contact" type="text"></div>
       </div>
       <div class="form-grid g2">
-        <div><label>Service</label><select id="e-service" onchange="onEditServiceChange()"><option value="">— select —</option><option value="Video Service">Video Service</option><option value="Video Editing Service">Video Editing Service</option><option value="Photography Service">Photography Service</option></select></div>
+        <div><label>Service</label><select id="e-service" onchange="onEditServiceChange()"><option value="">— select —</option><option value="Photography Service">Photography Service</option><option value="Video Service">Video Service</option><option value="Video Editing Service">Video Editing Service</option><option value="Social Media Service">Social Media Service</option></select></div>
         <div><label>Sub-service</label><select id="e-subservice"><option value="">— select —</option></select></div>
       </div>
       <div class="form-grid g2">
@@ -1078,15 +1078,37 @@ document.getElementById('n-client').addEventListener('input',function(){
 });
 
 /* ── SERVICE ── */
-function onServiceChange(){
-  var svc=document.getElementById('n-service').value;
-  var sub=document.getElementById('n-subservice');
+/* v11.1: sub-services come from your Gear packages, grouped by service by keywords in the package name.
+   A package whose name fits no service is listed under every service. 'Custom quote' is always offered. */
+var SERVICE_KEYWORDS={
+  'Photography Service':/photo/i,
+  'Video Service':/video|film|reel/i,
+  'Video Editing Service':/edit/i,
+  'Social Media Service':/social|retainer|content|monthly/i
+};
+function packageService(name){
+  for(var k in SERVICE_KEYWORDS){if(SERVICE_KEYWORDS[k].test(name))return k;}
+  return null;
+}
+function subServicesFor(svc){
+  if(!svc)return[];
+  var list=fixedPackages.filter(function(pk){var s=packageService(pk.name);return s===svc||s===null;})
+    .map(function(pk){return pk.name;});
+  list.push('Custom quote');
+  return list;
+}
+function fillSubServices(sub,svc,keep,force){
   sub.innerHTML='<option value="">— select —</option>';
-  if(svc&&SERVICE_MAP[svc]){
-    SERVICE_MAP[svc].forEach(function(s){
-      var o=document.createElement('option');o.value=s;o.textContent=s;sub.appendChild(o);
-    });
-  }
+  var list=subServicesFor(svc);
+  if(keep&&list.indexOf(keep)<0){if(force)list.unshift(keep);else keep='';} // force: keep an older saved sub-service visible
+  list.forEach(function(s){
+    var o=document.createElement('option');o.value=s;o.textContent=s;sub.appendChild(o);
+  });
+  if(keep)sub.value=keep;
+}
+function onServiceChange(){
+  var sub=document.getElementById('n-subservice');
+  fillSubServices(sub,document.getElementById('n-service').value,sub.value);
 }
 function filterGearForSubService(sub){
   var allowed=(sub&&GEAR_CATS.hasOwnProperty(sub))?GEAR_CATS[sub]:null;
@@ -1390,6 +1412,7 @@ function renderFixedPackageOptions(){
   if(cur)sel.value=cur;
   updateVariantVisibility();
   renderPackageManager();
+  if(document.getElementById('n-service').value)onServiceChange();
 }
 function pkgHasRange(pkg){return !!(pkg&&pkg.priceMin!=null&&pkg.priceMax!=null&&pkg.priceMin!==pkg.priceMax);}
 function updateVariantVisibility(){
@@ -1637,7 +1660,7 @@ function loadGear(){
   // Determine pricing mode: saved mode wins; otherwise suggest from sub-service map
   renderFixedPackageOptions();
   var savedMode=p.pricingMode;
-  var suggestion=SERVICE_PRICING_MODE[p.subservice]||{mode:'custom'};
+  var suggestion=SERVICE_PRICING_MODE[p.subservice]||(findPackageByName(p.subservice)?{mode:'fixed',package:p.subservice}:{mode:'custom'});
   var modeToUse;
   if(savedMode==='fixed'||savedMode==='custom'||savedMode==='royalty'){
     modeToUse=savedMode;
@@ -2364,8 +2387,7 @@ function openEditProj(id){
   document.getElementById('e-client').value=p.client||'';
   document.getElementById('e-contact').value=p.contact||'';
   document.getElementById('e-service').value=p.service||'';
-  onEditServiceChange();
-  document.getElementById('e-subservice').value=p.subservice||'';
+  fillSubServices(document.getElementById('e-subservice'),p.service||'',p.subservice||'',true);
   document.getElementById('e-date').value=p.date||'';
   document.getElementById('e-status').value=p.status||'Quote';
   document.getElementById('e-desc').value=p.desc||'';
@@ -2381,14 +2403,7 @@ function closeEditProj(){
 function onEditServiceChange(){
   var svc=document.getElementById('e-service').value;
   var sub=document.getElementById('e-subservice');
-  var cur=sub.value;
-  sub.innerHTML='<option value="">— select —</option>';
-  if(svc&&SERVICE_MAP[svc]){
-    SERVICE_MAP[svc].forEach(function(x){
-      var o=document.createElement('option');o.value=x;o.textContent=x;sub.appendChild(o);
-    });
-  }
-  if(cur)sub.value=cur;
+  fillSubServices(sub,svc,sub.value);
 }
 function saveEditProj(){
   var p=projects.find(function(x){return x.id===editingProjId;});
