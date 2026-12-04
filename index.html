@@ -44,6 +44,28 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 .auth-box button:disabled{opacity:.6}
 .auth-err{color:var(--red);font-size:13px;min-height:18px;margin-bottom:8px}
 .logout-btn{background:none;border:0;color:var(--text3);font-size:11px;cursor:pointer;text-decoration:underline;padding:0 0 0 6px}
+.mgr-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg3);margin-bottom:6px;flex-wrap:wrap}
+.mgr-row .mgr-main{flex:1;min-width:140px}
+.mgr-row .mgr-name{font-size:13px;font-weight:600;color:var(--text)}
+.mgr-row .mgr-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.mgr-row input[type=text],.mgr-row input[type=number]{font-size:14px;padding:6px 8px;min-width:0}
+.mgr-row .btn{padding:6px 10px;font-size:12px}
+details.mgr>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
+details.mgr>summary::-webkit-details-marker{display:none}
+details.mgr>summary .mgr-arrow{color:var(--text3);font-size:12px;transition:transform .15s}
+details.mgr[open]>summary .mgr-arrow{transform:rotate(90deg)}
+.royalty-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;margin:0 6px 6px 0;border-radius:20px;background:#2a2312;color:#d4af4a;border:1px solid #5c4a1a;font-size:12px;font-weight:600}
+.royalty-chip button{background:none;border:0;color:#d4af4a;font-size:13px;cursor:pointer;padding:0 4px;line-height:1}
+.gear-del{background:none;border:0;color:var(--text3);font-size:12px;cursor:pointer;padding:0 0 0 4px;line-height:1;flex-shrink:0}
+.gear-del:hover{color:var(--red)}
+.custom-gear-chip .gear-chip-name::after{content:'mine';margin-left:6px;font-size:9px;letter-spacing:.04em;color:var(--accent);font-weight:600;vertical-align:middle}
+.inv-month{border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;background:var(--bg3)}
+.inv-month>summary{padding:10px 12px;font-size:13px;font-weight:600;color:var(--text)}
+.inv-month>summary .inv-month-meta{font-size:12px;font-weight:400;color:var(--text3)}
+.inv-month .tbl-wrap{margin:0 8px 8px}
+.pdf-sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998;display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.pdf-sheet-box{width:100%;max-width:420px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;text-align:center}
+.pdf-sheet-box .btn{width:100%;margin-top:8px;padding:12px;font-size:15px}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px 60px}
 .app-header{padding:1.25rem 0 1rem;border-bottom:1px solid var(--border);margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .logo-wrap{display:flex;align-items:center;gap:12px}
@@ -358,7 +380,7 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
   </div>
   <div class="header-right">
     <div class="app-date" id="hdr-date"></div>
-    <div class="sync-status"><span class="sync-dot loading" id="sync-dot"></span><span id="sync-label">Connecting...</span><span style="color:var(--text3);opacity:.7">&middot; v10</span><button class="logout-btn" onclick="doLogout()">Log out</button></div>
+    <div class="sync-status"><span class="sync-dot loading" id="sync-dot"></span><span id="sync-label">Connecting...</span><span style="color:var(--text3);opacity:.7">&middot; v11</span><button class="logout-btn" onclick="doLogout()">Log out</button></div>
   </div>
 </div>
 
@@ -386,6 +408,16 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
     <div class="form-grid g1"><div><label>Date requested</label><input id="n-date" type="date"></div></div>
     <div class="form-grid g1"><div><label>Description</label><textarea id="n-desc" placeholder="Brief overview — deliverables, style, deadline..."></textarea></div></div>
     <div class="btn-row"><button class="btn btn-primary" onclick="startProject()">Save &amp; build quote ›</button></div>
+  </div>
+  <div class="card">
+    <details class="mgr" id="clients-mgr">
+      <summary><span class="card-title" style="margin:0">Clients (<span id="client-count">0</span>)</span><span class="mgr-arrow">&#9654;</span></summary>
+      <div style="margin-top:.75rem">
+        <input id="client-search" type="text" placeholder="Search clients" oninput="renderClientManager()" style="margin-bottom:.6rem">
+        <div id="client-mgr-list"></div>
+        <p class="hint" style="margin:.4rem 0 0">Renaming a client also renames them on their projects and payments. Saved invoices keep the billing name they were issued with. Deleting a client only removes them from this list; their projects stay.</p>
+      </div>
+    </details>
   </div>
   <p class="hint">Saved as <strong style="color:var(--text2)">Quote</strong>. Becomes <strong style="color:var(--accent)">Active</strong> on first payment. Becomes <strong style="color:var(--text3)">Complete</strong> when paid in full.</p>
 </div>
@@ -448,12 +480,24 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
     <div id="fixed-package-panel" style="display:none">
       <div class="form-grid g2">
         <div><label>Package</label><select id="fp-package" onchange="onPackageChange()"><option value="">— select —</option></select></div>
-        <div><label>Variant</label><select id="fp-variant" onchange="onPackageVariantChange()"><option value="standard">Standard</option><option value="premium">Premium / Full-day</option></select></div>
+        <div id="fp-variant-wrap"><label>Variant</label><select id="fp-variant" onchange="onPackageVariantChange()"><option value="standard">Standard</option><option value="premium">Premium / Full-day</option></select></div>
       </div>
       <div class="form-grid g1">
         <div><label>Client price (BHD)</label><input id="fp-price" type="number" min="0" step="0.001" inputmode="decimal" oninput="updateQ()"></div>
       </div>
       <p class="hint" id="fp-recurring-hint" style="display:none">This package is <strong style="color:var(--accent)">recurring/monthly</strong> — it will renew each month rather than being a one-off charge.</p>
+      <details class="mgr" id="pkg-mgr" style="margin-top:.75rem;border-top:1px solid var(--border);padding-top:.75rem">
+        <summary><span style="font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.04em;text-transform:uppercase">Edit my packages</span><span class="mgr-arrow">&#9654;</span></summary>
+        <div style="margin-top:.6rem">
+          <div id="pkg-mgr-list"></div>
+          <div class="mgr-row" style="background:transparent;border-style:dashed">
+            <input type="text" id="pkg-new-name" placeholder="New package name" style="flex:2 1 150px">
+            <input type="number" id="pkg-new-price" placeholder="BHD" min="0" step="0.001" inputmode="decimal" style="flex:1 1 80px">
+            <label style="display:flex;align-items:center;gap:5px;margin:0;font-size:12px;text-transform:none;letter-spacing:0"><input type="checkbox" id="pkg-new-rec"> Monthly</label>
+            <button class="btn btn-primary" onclick="addPackage()">+ Add</button>
+          </div>
+        </div>
+      </details>
     </div>
 
     <!-- CUSTOM QUOTE PANEL -->
@@ -486,12 +530,12 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
   <!-- ROYALTY CLIENTS MANAGER -->
   <div class="card">
     <div class="card-title">Royalty clients — exclusive rate</div>
-    <p class="hint" style="margin:0 0 .75rem">Tick the studios on your exclusive royalty rate. Any project for these clients opens in Royalty mode automatically.</p>
+    <p class="hint" style="margin:0 0 .75rem">Clients on your exclusive royalty rate. Their projects open in Royalty mode automatically.</p>
     <div id="royalty-client-list"></div>
   </div>
 
   <div class="divider" style="margin:1.5rem 0"></div>
-  <p class="hint" style="margin-bottom:.75rem">↓ Everything below is your <strong style="color:var(--text2)">private internal cost tracker</strong>. The client never sees this — it only feeds your Profit tab.</p>
+  <p class="hint" style="margin-bottom:.75rem">↓ Everything below is your <strong style="color:var(--text2)">private internal cost tracker</strong>. The client never sees this — it only feeds your internal cost and cost floor.</p>
 
   <div class="card">
     <div class="card-title">Internal cost — edit time</div>
@@ -515,9 +559,9 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
   </div>
   <!-- Custom gear manager -->
   <div class="card">
-    <div class="card-title">My gear — custom items</div>
+    <div class="card-title">Add gear item</div>
     <div id="custom-gear-list"></div>
-    <div class="divider"></div>
+    <p class="hint" style="margin:0 0 .75rem">New items appear in their category above, marked <span style="color:var(--accent)">mine</span>. Tap &#10005; on an item to delete it.</p>
     <div class="form-grid g3">
       <div><label>Name</label><input type="text" id="cg-name" placeholder="e.g. DJI Drone"></div>
       <div><label>Category</label><select id="cg-cat"><option>Camera</option><option>Lenses</option><option>Filters</option><option>Lighting</option><option>Modifiers</option><option>Stands</option><option>Audio</option><option>Accessories</option><option>Other</option></select></div>
@@ -615,8 +659,8 @@ textarea{resize:vertical;min-height:68px;line-height:1.5;-webkit-appearance:none
   <div id="inv-preview-wrap"></div>
 
   <div class="btn-row" style="margin-top:1rem">
-    <button class="btn btn-primary" onclick="printInvoice()">Save / share as PDF</button>
-    <button class="btn" onclick="downloadInvoiceHTML()">Download invoice file</button>
+    <button class="btn btn-primary" id="pdf-btn" onclick="saveInvoicePDF()">Save as PDF</button>
+    <button class="btn" onclick="printInvoice()">Print</button>
     <button class="btn" onclick="saveInvoice()">Save invoice</button>
     <button class="btn" onclick="newInvoice()">New invoice</button>
     <button class="btn" onclick="syncQuoteToInvoice()">Update project quote</button>
@@ -766,13 +810,13 @@ var GEAR_CATS={
 
 /* New pricing model — maps each sub-service to a suggested pricing mode + default package */
 var SERVICE_PRICING_MODE={
-  'Full Package':{mode:'fixed',package:'Single Promo Video'},
+  'Full Package':{mode:'fixed',package:'Videography'},
   'Videography':{mode:'custom'},
   'Video Edit':{mode:'custom'},
-  'Portraits':{mode:'fixed',package:'Photography Session'},
-  'Food Photography':{mode:'fixed',package:'Photography Session'},
-  'Product Photography':{mode:'fixed',package:'Photography Session'},
-  'General Photography':{mode:'fixed',package:'Photography Session'}
+  'Portraits':{mode:'fixed',package:'Interior Design Photography'},
+  'Food Photography':{mode:'fixed',package:'Interior Design Photography'},
+  'Product Photography':{mode:'fixed',package:'Interior Design Photography'},
+  'General Photography':{mode:'fixed',package:'Interior Design Photography'}
 };
 var fixedPackages=[]; // loaded from Supabase
 
@@ -919,6 +963,78 @@ function finalPaymentMonth(projId){
 function refreshClientList(){
   var dl=document.getElementById('client-list');
   dl.innerHTML=clients.map(function(c){return'<option value="'+esc(c.name)+'">';}).join('');
+  if(editingClientName===null)renderClientManager();
+}
+/* ── CLIENT MANAGER ── */
+var editingClientName=null;
+function renderClientManager(){
+  var box=document.getElementById('client-mgr-list');if(!box)return;
+  document.getElementById('client-count').textContent=clients.length;
+  var q=(document.getElementById('client-search').value||'').trim().toLowerCase();
+  var rows=[];
+  clients.forEach(function(cl,i){
+    if(q&&cl.name.toLowerCase().indexOf(q)<0&&(cl.contact||'').toLowerCase().indexOf(q)<0)return;
+    if(cl.name===editingClientName){
+      rows.push('<div class="mgr-row"><div class="mgr-main" style="display:flex;gap:6px;flex-wrap:wrap">'
+        +'<input type="text" id="ce-name" value="'+esc(cl.name)+'" placeholder="Client name" style="flex:1 1 140px">'
+        +'<input type="text" id="ce-contact" value="'+esc(cl.contact||'')+'" placeholder="Contact" style="flex:1 1 140px"></div>'
+        +'<button class="btn btn-primary" onclick="saveClientEdit()">Save</button>'
+        +'<button class="btn" onclick="cancelClientEdit()">Cancel</button></div>');
+    } else {
+      rows.push('<div class="mgr-row"><div class="mgr-main"><div class="mgr-name">'+esc(cl.name)
+        +(cl.isRoyalty?' <span class="badge b-royalty">Royalty</span>':'')+'</div>'
+        +'<div class="mgr-sub">'+(cl.contact?esc(cl.contact):'No contact saved')+'</div></div>'
+        +'<button class="btn btn-edit" onclick="editClient('+i+')">Edit</button>'
+        +'<button class="btn btn-danger" onclick="deleteClient('+i+')">&#10005;</button></div>');
+    }
+  });
+  box.innerHTML=rows.length?rows.join(''):'<p style="font-size:12px;color:var(--text3)">'+(clients.length?'No client matches.':'No clients yet.')+'</p>';
+}
+function editClient(i){var cl=clients[i];if(!cl)return;editingClientName=cl.name;renderClientManager();}
+function cancelClientEdit(){editingClientName=null;renderClientManager();}
+function saveClientEdit(){
+  var oldName=editingClientName;
+  var cl=clients.find(function(x){return x.name===oldName;});
+  if(!cl){editingClientName=null;renderClientManager();return;}
+  var newName=document.getElementById('ce-name').value.trim();
+  var contact=document.getElementById('ce-contact').value.trim();
+  if(!newName){toast('Enter a client name.');return;}
+  var renamed=newName!==oldName;
+  if(renamed&&clients.some(function(x){return x.name.toLowerCase()===newName.toLowerCase()&&x!==cl;})){
+    toast('A client with that name already exists.');return;
+  }
+  var q='name=eq.'+encodeURIComponent(oldName);
+  var cq='client=eq.'+encodeURIComponent(oldName);
+  syncStatus('loading');
+  sb('PATCH','clients',{name:newName,contact:contact},q).then(function(){
+    if(!renamed)return;
+    return Promise.all([
+      sb('PATCH','projects',{client:newName},cq),
+      sb('PATCH','payments',{client:newName},cq),
+      sb('PATCH','invoices',{client:newName},cq)
+    ]);
+  }).then(function(){
+    cl.name=newName;cl.contact=contact;
+    if(renamed){
+      projects.forEach(function(p){if(p.client===oldName)p.client=newName;});
+      payments.forEach(function(p){if(p.client===oldName)p.client=newName;});
+      invoices.forEach(function(v){if(v.client===oldName)v.client=newName;});
+    }
+    clients.sort(function(a,b){return a.name.localeCompare(b.name);});
+    editingClientName=null;
+    refreshClientList();renderRoyaltyClientList();refreshAllDropdowns();renderAll();renderInvoiceHistory();
+    syncStatus('ok');toast('Client updated');
+  }).catch(function(e){console.error(e);syncStatus('err');toast('Update failed \u2014 '+e.message);});
+}
+function deleteClient(i){
+  var cl=clients[i];if(!cl)return;
+  if(!confirm('Remove '+cl.name+' from your client list?\n\nTheir projects, payments and invoices are kept.'))return;
+  syncStatus('loading');
+  sb('DELETE','clients','','name=eq.'+encodeURIComponent(cl.name)).then(function(){
+    clients=clients.filter(function(x){return x!==cl;});
+    refreshClientList();renderRoyaltyClientList();
+    syncStatus('ok');toast('Client removed');
+  }).catch(function(e){console.error(e);syncStatus('err');toast('Delete failed \u2014 '+e.message);});
 }
 
 /* UPDATE 3: Income selector shows only unpaid + partial projects (excludes Complete) */
@@ -1039,6 +1155,7 @@ function commuteCost(){
 /* ── CUSTOM GEAR ── */
 function renderCustomGearList(){
   var c=document.getElementById('custom-gear-list');
+  if(c){c.innerHTML='';return;}
   if(!customGear.length){
     c.innerHTML='<p style="font-size:12px;color:var(--text3);margin-bottom:.25rem">No custom gear added yet.</p>';return;
   }
@@ -1075,49 +1192,38 @@ function delCustomGear(dbId){
   sb('DELETE','custom_gear','','id=eq.'+dbId)
     .then(function(){
       customGear=customGear.filter(function(g){return g.dbId!=dbId;});
+      if(gSel['cgc-'+dbId]){delete gSel['cgc-'+dbId];updateQ();}
       renderCustomGearList();
       buildCustomGearChips();
       syncStatus('ok');toast('Gear removed');
     }).catch(function(e){console.error(e);syncStatus('err');toast('Delete failed');});
 }
 function buildCustomGearChips(){
-  // Remove any existing custom gear section from gear-panels
   var panels=document.getElementById('gear-panels');
-  var old=document.getElementById('custom-gear-chips');
-  if(old)old.remove();
-  if(!customGear.length)return;
-  // Group by category and append chips
-  var wrap=document.createElement('div');wrap.id='custom-gear-chips';
-  var cats=[];
-  customGear.forEach(function(g){if(cats.indexOf(g.cat)<0)cats.push(g.cat);});
-  cats.forEach(function(cat){
-    var items=customGear.filter(function(g){return g.cat===cat;});
-    var lbl=document.createElement('div');lbl.className='cat-label';lbl.textContent=cat+' (custom)';wrap.appendChild(lbl);
-    var grid=document.createElement('div');grid.className='gear-grid';
-    items.forEach(function(g){
-      var cid='cgc-'+g.dbId;
-      var chip=document.createElement('div');chip.className='gear-chip';chip.id='chip-'+cid;
-      var cb=document.createElement('input');cb.type='checkbox';cb.id=cid;
-      var nw=document.createElement('div');nw.style.cssText='flex:1;min-width:0';
-      var lb=document.createElement('label');lb.htmlFor=cid;lb.className='gear-chip-name';lb.textContent=g.name;nw.appendChild(lb);
-      var sp=document.createElement('span');sp.className='gear-chip-cost';sp.textContent='BD '+fmt(g.cost);
-      chip.appendChild(cb);chip.appendChild(nw);chip.appendChild(sp);
-      (function(gi,chipEl,cbEl,gid){
-        cbEl.addEventListener('change',function(){
-          if(this.checked){
-            gSel[gid]={cost:gi.cost,name:gi.name,qty:1,unitCost:gi.cost,maxQty:1};
-            chipEl.classList.add('on');
-          } else {
-            delete gSel[gid];chipEl.classList.remove('on');
-          }
-          updateQ();
-        });
-      })(g,chip,cb,cid);
-      grid.appendChild(chip);
+  Array.prototype.slice.call(panels.querySelectorAll('.custom-gear-chip,.custom-cat')).forEach(function(el){el.remove();});
+  customGear.forEach(function(g){
+    var grid=panels.querySelector('.gear-grid[data-cat="'+g.cat+'"]');
+    if(!grid){
+      var lbl=document.createElement('div');lbl.className='cat-label custom-cat';lbl.textContent=g.cat;panels.appendChild(lbl);
+      grid=document.createElement('div');grid.className='gear-grid custom-cat';grid.setAttribute('data-cat',g.cat);panels.appendChild(grid);
+    }
+    var cid='cgc-'+g.dbId;
+    var chip=document.createElement('div');chip.className='gear-chip custom-gear-chip';chip.id='chip-'+cid;
+    var cb=document.createElement('input');cb.type='checkbox';cb.id=cid;
+    var nw=document.createElement('div');nw.style.cssText='flex:1;min-width:0';
+    var lb=document.createElement('label');lb.htmlFor=cid;lb.className='gear-chip-name';lb.textContent=g.name;nw.appendChild(lb);
+    var sp=document.createElement('span');sp.className='gear-chip-cost';sp.textContent='BD '+parseFloat((+g.cost).toFixed(3));
+    var del=document.createElement('button');del.type='button';del.className='gear-del';del.title='Delete this gear item';del.innerHTML='&#10005;';
+    del.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();delCustomGear(g.dbId);});
+    chip.appendChild(cb);chip.appendChild(nw);chip.appendChild(sp);chip.appendChild(del);
+    if(gSel[cid]){cb.checked=true;chip.classList.add('on');}
+    cb.addEventListener('change',function(){
+      if(this.checked){gSel[cid]={cost:g.cost,name:g.name,qty:1,unitCost:g.cost,maxQty:1};chip.classList.add('on');}
+      else{delete gSel[cid];chip.classList.remove('on');}
+      updateQ();
     });
-    wrap.appendChild(grid);
+    grid.appendChild(chip);
   });
-  panels.appendChild(wrap);
 }
 
 /* UPDATE 1: Calculate discount amount from inputs */
@@ -1204,7 +1310,7 @@ function buildGearPanels(){
   var c=document.getElementById('gear-panels');c.innerHTML='';
   cats.forEach(function(cat){
     var lbl=document.createElement('div');lbl.className='cat-label';lbl.textContent=cat;c.appendChild(lbl);
-    var grid=document.createElement('div');grid.className='gear-grid';
+    var grid=document.createElement('div');grid.className='gear-grid';grid.setAttribute('data-cat',cat);
     GEAR.filter(function(g){return g.cat===cat;}).forEach(function(g,i){
       var id='gc-'+cat.replace(/\W/g,'_')+'-'+i;
       var chip=document.createElement('div');chip.className='gear-chip';chip.id='chip-'+id;
@@ -1282,6 +1388,61 @@ function renderFixedPackageOptions(){
     sel.appendChild(o);
   });
   if(cur)sel.value=cur;
+  updateVariantVisibility();
+  renderPackageManager();
+}
+function pkgHasRange(pkg){return !!(pkg&&pkg.priceMin!=null&&pkg.priceMax!=null&&pkg.priceMin!==pkg.priceMax);}
+function updateVariantVisibility(){
+  var w=document.getElementById('fp-variant-wrap');if(!w)return;
+  var pkgId=document.getElementById('fp-package').value;
+  var pkg=fixedPackages.find(function(p){return String(p.dbId)===String(pkgId);});
+  w.style.display=pkgHasRange(pkg)?'':'none';
+}
+function renderPackageManager(){
+  var box=document.getElementById('pkg-mgr-list');if(!box)return;
+  if(!fixedPackages.length){box.innerHTML='<p style="font-size:12px;color:var(--text3)">No packages yet.</p>';return;}
+  box.innerHTML=fixedPackages.map(function(pk,i){
+    return'<div class="mgr-row">'
+      +'<input type="text" id="pkg-name-'+i+'" value="'+esc(pk.name)+'" style="flex:2 1 150px">'
+      +'<input type="number" id="pkg-price-'+i+'" value="'+(pk.price||0)+'" min="0" step="0.001" inputmode="decimal" style="flex:1 1 80px">'
+      +'<label style="display:flex;align-items:center;gap:5px;margin:0;font-size:12px;text-transform:none;letter-spacing:0"><input type="checkbox" id="pkg-rec-'+i+'"'+(pk.isRecurring?' checked':'')+'> Monthly</label>'
+      +'<button class="btn btn-edit" onclick="savePackage('+i+')">Save</button>'
+      +'<button class="btn btn-danger" onclick="deletePackage('+i+')">&#10005;</button></div>';
+  }).join('');
+}
+function savePackage(i){
+  var pk=fixedPackages[i];if(!pk)return;
+  var name=document.getElementById('pkg-name-'+i).value.trim();
+  var price=parseFloat(document.getElementById('pkg-price-'+i).value)||0;
+  var rec=document.getElementById('pkg-rec-'+i).checked;
+  if(!name){toast('Enter a package name.');return;}
+  syncStatus('loading');
+  sb('PATCH','fixed_packages',{name:name,price:price,price_min:price,price_max:price,is_recurring:rec},'id=eq.'+pk.dbId).then(function(){
+    pk.name=name;pk.price=price;pk.priceMin=price;pk.priceMax=price;pk.isRecurring=rec;
+    renderFixedPackageOptions();syncStatus('ok');toast('Package saved');
+  }).catch(function(e){console.error(e);syncStatus('err');toast('Save failed \u2014 '+e.message);});
+}
+function deletePackage(i){
+  var pk=fixedPackages[i];if(!pk)return;
+  if(!confirm('Delete the package "'+pk.name+'"?\n\nProjects already priced with it keep their price.'))return;
+  syncStatus('loading');
+  sb('DELETE','fixed_packages','','id=eq.'+pk.dbId).then(function(){
+    fixedPackages=fixedPackages.filter(function(x){return x!==pk;});
+    renderFixedPackageOptions();syncStatus('ok');toast('Package deleted');
+  }).catch(function(e){console.error(e);syncStatus('err');toast('Delete failed \u2014 '+e.message);});
+}
+function addPackage(){
+  var name=document.getElementById('pkg-new-name').value.trim();
+  var price=parseFloat(document.getElementById('pkg-new-price').value)||0;
+  var rec=document.getElementById('pkg-new-rec').checked;
+  if(!name){toast('Enter a package name.');return;}
+  syncStatus('loading');
+  sb('POST','fixed_packages',{name:name,price:price,price_min:price,price_max:price,is_recurring:rec},'').then(function(rows){
+    var r=rows&&rows[0];
+    fixedPackages.push({dbId:r?r.id:null,name:name,price:price,isRecurring:rec,priceMin:price,priceMax:price});
+    document.getElementById('pkg-new-name').value='';document.getElementById('pkg-new-price').value='';document.getElementById('pkg-new-rec').checked=false;
+    renderFixedPackageOptions();syncStatus('ok');toast('Package added');
+  }).catch(function(e){console.error(e);syncStatus('err');toast('Add failed \u2014 '+e.message);});
 }
 function findPackageByName(name){
   return fixedPackages.find(function(p){return p.name===name;});
@@ -1293,6 +1454,7 @@ function onPackageChange(){
   if(!pkg){hint.style.display='none';return;}
   hint.style.display=pkg.isRecurring?'block':'none';
   document.getElementById('fp-variant').value='standard';
+  updateVariantVisibility();
   applyPackagePrice(pkg,'standard');
 }
 function onPackageVariantChange(){
@@ -1302,7 +1464,7 @@ function onPackageVariantChange(){
   if(pkg)applyPackagePrice(pkg,variant);
 }
 function applyPackagePrice(pkg,variant){
-  var price=variant==='premium'?(pkg.priceMax||pkg.price):(pkg.priceMin||pkg.price);
+  var price=!pkgHasRange(pkg)?pkg.price:(variant==='premium'?(pkg.priceMax||pkg.price):(pkg.priceMin||pkg.price));
   document.getElementById('fp-price').value=price;
   updateQ();
 }
@@ -1365,17 +1527,18 @@ function renderRoyaltyClientList(){
   var c=document.getElementById('royalty-client-list');
   if(!c)return;
   if(!clients.length){
-    c.innerHTML='<p style="font-size:12px;color:var(--text3)">No clients yet — create a project first.</p>';return;
+    c.innerHTML='<p style="font-size:12px;color:var(--text3)">No clients yet \u2014 create a project first.</p>';return;
   }
-  c.innerHTML=clients.map(function(cl){
-    var id='rc-'+encodeURIComponent(cl.name).replace(/[^a-zA-Z0-9]/g,'');
-    return'<div class="royalty-client-row'+(cl.isRoyalty?' on':'')+'" id="row-'+id+'" onclick="toggleRoyaltyClient(\''+esc(cl.name).replace(/'/g,"\\'")+'\')">'
-      +'<input type="checkbox" '+(cl.isRoyalty?'checked':'')+' onclick="event.stopPropagation();toggleRoyaltyClient(\''+esc(cl.name).replace(/'/g,"\\'")+'\')">'
-      +'<span class="royalty-client-name">'+esc(cl.name)+'</span>'
-      +(cl.isRoyalty?'<span class="badge b-royalty">Royalty</span>':'')
-      +'</div>';
-  }).join('');
+  var chips=[],opts=[];
+  clients.forEach(function(cl,i){
+    if(cl.isRoyalty)chips.push('<span class="royalty-chip">'+esc(cl.name)+'<button title="Remove from royalty" onclick="royaltyRemove('+i+')">&#10005;</button></span>');
+    else opts.push('<option value="'+i+'">'+esc(cl.name)+'</option>');
+  });
+  c.innerHTML='<div style="margin-bottom:.5rem">'+(chips.length?chips.join(''):'<span style="font-size:12px;color:var(--text3)">No royalty clients yet.</span>')+'</div>'
+    +(opts.length?'<select id="royalty-add" onchange="royaltyAdd(this.value)"><option value="">+ Add a client to the royalty rate</option>'+opts.join('')+'</select>':'');
 }
+function royaltyAdd(i){var cl=clients[parseInt(i,10)];if(cl&&!cl.isRoyalty)toggleRoyaltyClient(cl.name);}
+function royaltyRemove(i){var cl=clients[i];if(cl&&cl.isRoyalty)toggleRoyaltyClient(cl.name);}
 function toggleRoyaltyClient(name){
   var cl=clients.find(function(x){return x.name===name;});
   if(!cl)return;
@@ -1497,6 +1660,7 @@ function loadGear(){
       hint.style.display=pkg.isRecurring?'block':'none';
       if(p.customPrice){document.getElementById('fp-price').value=p.customPrice;}
       else{applyPackagePrice(pkg,p.packageVariant||'standard');}
+      updateVariantVisibility();
     }
   } else {
     document.getElementById('cq-price').value=p.customPrice||'';
@@ -2553,7 +2717,7 @@ function renderInvoicePreview(){
     +'<div style="margin-top:1rem;border:1px solid var(--border);border-radius:var(--radius);background:#666;overflow:hidden">'
     +'<div id="inv-scale-outer" style="overflow:hidden">'
     +'<div id="inv-scale-inner" style="transform-origin:top left">'+doc+'</div></div></div>'
-    +'<p class="hint">This is the exact A4 page that will print. Use Save / share as PDF to export it.</p></div>';
+    +'<p class="hint">This is the exact A4 page you will get. Tap Save as PDF to export it.</p></div>';
   fitInvoiceToPage(document.getElementById('inv-scale-inner'));
   scaleInvPreview();
 }
@@ -2616,12 +2780,8 @@ function printInvoice(){
   if(!invLines.length){toast('Add at least one line item.');return;}
 
   if(isStandalonePWA()){
-    // Must open inside the click handler or iOS blocks it.
-    var w=window.open('','_blank');
-    if(!w){toast('Allow pop-ups, or open the app in Safari to share.');return;}
-    var blob=new Blob([invoiceStandaloneHTML()],{type:'text/html'});
-    w.location.href=URL.createObjectURL(blob);
-    toast('Opened in Safari \u2014 use Share, then Print');
+    // Printing is blocked in the iPhone home-screen app: make a PDF instead.
+    saveInvoicePDF();
     return;
   }
 
@@ -2648,6 +2808,89 @@ function downloadInvoiceHTML(){
   document.body.appendChild(a);a.click();
   setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},400);
   toast('Invoice file saved');
+}
+
+/* ── REAL PDF EXPORT ── */
+var PDF_LIBS=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+var pdfLibsPromise=null;
+function loadScript(src){
+  return new Promise(function(res,rej){
+    var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=function(){rej(new Error('Could not load '+src));};
+    document.head.appendChild(s);
+  });
+}
+function loadPdfLibs(){
+  if(window.html2canvas&&window.jspdf)return Promise.resolve();
+  if(!pdfLibsPromise)pdfLibsPromise=loadScript(PDF_LIBS[0]).then(function(){return loadScript(PDF_LIBS[1]);})
+    .catch(function(e){pdfLibsPromise=null;throw e;});
+  return pdfLibsPromise;
+}
+function invoicePdfName(){
+  var no=padInv(document.getElementById('inv-no').value);
+  var who=(document.getElementById('inv-client').value||'').replace(/[^A-Za-z0-9\u0600-\u06FF ]+/g,'').trim().replace(/\s+/g,'-');
+  return 'Invoice-'+no+(who?'-'+who:'')+'.pdf';
+}
+function waitImages(root){
+  var imgs=Array.prototype.slice.call(root.querySelectorAll('img'));
+  return Promise.all(imgs.map(function(im){
+    if(im.complete&&im.naturalWidth)return Promise.resolve();
+    return new Promise(function(r){im.onload=r;im.onerror=r;});
+  }));
+}
+function buildInvoicePDF(){
+  var box=document.createElement('div');
+  box.style.cssText='position:fixed;left:-12000px;top:0;width:210mm;background:#fff;z-index:-1';
+  box.innerHTML=invoiceDocHTML();
+  document.body.appendChild(box);
+  var fontsReady=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
+  return Promise.all([loadPdfLibs(),fontsReady,waitImages(box)]).then(function(){
+    fitInvoiceToPage(box);
+    return window.html2canvas(box.querySelector('.inv-page'),{scale:2.5,useCORS:true,backgroundColor:'#ffffff',logging:false});
+  }).then(function(canvas){
+    var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+    pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297);
+    document.body.removeChild(box);
+    return pdf.output('blob');
+  },function(e){if(box.parentNode)document.body.removeChild(box);throw e;});
+}
+function saveInvoicePDF(){
+  if(!invLines.length){toast('Add at least one line item.');return;}
+  var btn=document.getElementById('pdf-btn');
+  if(btn){btn.disabled=true;btn.textContent='Making PDF...';}
+  buildInvoicePDF().then(function(blob){
+    var name=invoicePdfName();
+    var file=null;
+    try{file=new File([blob],name,{type:'application/pdf'});}catch(e){}
+    var touch=window.matchMedia&&window.matchMedia('(pointer:coarse)').matches;
+    if(file&&touch&&navigator.canShare&&navigator.canShare({files:[file]})){
+      showPdfSheet(file);
+    } else {
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a');a.href=url;a.download=name;
+      document.body.appendChild(a);a.click();
+      setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},1500);
+      toast('PDF saved');
+    }
+  }).catch(function(e){console.error(e);toast('PDF failed \u2014 check your connection and try again');})
+  .then(function(){if(btn){btn.disabled=false;btn.textContent='Save as PDF';}});
+}
+/* iPhone needs a fresh tap to open the share sheet, so the PDF is made first,
+   then this button hands it to Share (Save to Files, WhatsApp, Mail...). */
+function showPdfSheet(file){
+  var old=document.getElementById('pdf-sheet');if(old)old.remove();
+  var s=document.createElement('div');s.className='pdf-sheet';s.id='pdf-sheet';
+  s.innerHTML='<div class="pdf-sheet-box"><div style="font-size:14px;font-weight:600;color:var(--text)">PDF ready</div>'
+    +'<div style="font-size:12px;color:var(--text3);margin-top:4px;word-break:break-all">'+esc(file.name)+'</div>'
+    +'<button class="btn btn-primary" id="pdf-share-btn">Save or share PDF</button>'
+    +'<button class="btn" id="pdf-cancel-btn">Close</button></div>';
+  document.body.appendChild(s);
+  document.getElementById('pdf-cancel-btn').onclick=function(){s.remove();};
+  s.addEventListener('click',function(e){if(e.target===s)s.remove();});
+  document.getElementById('pdf-share-btn').onclick=function(){
+    navigator.share({files:[file],title:file.name}).then(function(){s.remove();})
+      .catch(function(e){if(e&&e.name==='AbortError')return;console.error(e);toast('Could not open Share');});
+  };
 }
 
 function resetInvTerms(){
@@ -2707,6 +2950,13 @@ function saveInvoice(){
     .catch(function(e){console.error(e);syncStatus('err');toast('Save failed \u2014 '+e.message);});
 }
 
+var invMonthsOpen=null;
+document.addEventListener('toggle',function(e){
+  var el=e.target;
+  if(!el||!el.classList||!el.classList.contains('inv-month'))return;
+  if(!invMonthsOpen)invMonthsOpen={};
+  invMonthsOpen[el.getAttribute('data-month')]=el.open;
+},true);
 function renderInvoiceHistory(){
   var c=document.getElementById('inv-history');
   if(!c)return;
@@ -2715,23 +2965,40 @@ function renderInvoiceHistory(){
   if(!list.length){
     c.innerHTML='<p style="font-size:12px;color:var(--text3)">No invoices saved yet.</p>';return;
   }
-  c.innerHTML='<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Client</th><th>Date</th><th>Total (BHD)</th><th>Payment</th><th>Actions</th></tr></thead><tbody>'
-    +list.map(function(i){
-      var st=invoicePaidStatus(i);
-      var stCell=st
-        ?'<span class="pay-pill pay-'+st.key+'"><span class="pay-dot"></span>'+st.label+'</span>'
-          +(st.rem>0.001?'<div class="td-muted">'+fmt(st.rem)+' left</div>':'')
-          +(i.paidOverride?'<div class="td-muted">manual</div>':'')
-        :'<span style="color:var(--text3)">\u2014</span>';
-      return'<tr><td style="font-weight:700">'+padInv(i.invoiceNo)+'</td>'
-        +'<td>'+esc(i.clientLabel||i.client)+'</td>'
-        +'<td>'+fmtDate(i.date)+'</td>'
-        +'<td style="font-weight:700;color:var(--accent)">'+fmt(i.total)+'</td>'
-        +'<td>'+stCell+'</td>'
-        +'<td><div class="row-actions"><button class="btn btn-edit" onclick="loadInvoice('+i.dbId+')">Open</button>'
-        +'<button class="btn btn-price" onclick="toggleInvoicePaid('+i.dbId+')">'+(i.paidOverride==='paid'?'Auto':'Paid')+'</button>'
-        +'<button class="btn btn-danger" onclick="delInvoice('+i.dbId+')">&#10005;</button></div></td></tr>';
-    }).join('')+'</tbody></table></div>';
+  var groups={},keys=[];
+  list.forEach(function(i){
+    var k=(i.date||'').slice(0,7)||'none';
+    if(!groups[k]){groups[k]=[];keys.push(k);}
+    groups[k].push(i);
+  });
+  keys.sort(function(a,b){return a<b?1:a>b?-1:0;});
+  if(!invMonthsOpen){invMonthsOpen={};invMonthsOpen[keys[0]]=true;}
+  var MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  c.innerHTML=keys.map(function(k){
+    var items=groups[k];
+    var label=k==='none'?'No date':MN[parseInt(k.slice(5,7),10)-1]+' '+k.slice(0,4);
+    var total=items.reduce(function(a,i){return a+(parseFloat(i.total)||0);},0);
+    return'<details class="inv-month mgr"'+(invMonthsOpen[k]?' open':'')+' data-month="'+k+'">'
+      +'<summary><span>'+label+' <span class="inv-month-meta">&middot; '+items.length+' invoice'+(items.length===1?'':'s')+' &middot; BHD '+fmt(total)+'</span></span><span class="mgr-arrow">&#9654;</span></summary>'
+      +'<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Client</th><th>Date</th><th>Total (BHD)</th><th>Payment</th><th>Actions</th></tr></thead><tbody>'
+      +items.map(invHistoryRow).join('')+'</tbody></table></div></details>';
+  }).join('');
+}
+function invHistoryRow(i){
+  var st=invoicePaidStatus(i);
+  var stCell=st
+    ?'<span class="pay-pill pay-'+st.key+'"><span class="pay-dot"></span>'+st.label+'</span>'
+      +(st.rem>0.001?'<div class="td-muted">'+fmt(st.rem)+' left</div>':'')
+      +(i.paidOverride?'<div class="td-muted">manual</div>':'')
+    :'<span style="color:var(--text3)">\u2014</span>';
+  return'<tr><td style="font-weight:700">'+padInv(i.invoiceNo)+'</td>'
+    +'<td>'+esc(i.clientLabel||i.client)+'</td>'
+    +'<td>'+fmtDate(i.date)+'</td>'
+    +'<td style="font-weight:700;color:var(--accent)">'+fmt(i.total)+'</td>'
+    +'<td>'+stCell+'</td>'
+    +'<td><div class="row-actions"><button class="btn btn-edit" onclick="loadInvoice('+i.dbId+')">Open</button>'
+    +'<button class="btn btn-price" onclick="toggleInvoicePaid('+i.dbId+')">'+(i.paidOverride==='paid'?'Auto':'Paid')+'</button>'
+    +'<button class="btn btn-danger" onclick="delInvoice('+i.dbId+')">&#10005;</button></div></td></tr>';
 }
 function loadInvoice(dbId){
   var i=invoices.find(function(x){return x.dbId==dbId;});
